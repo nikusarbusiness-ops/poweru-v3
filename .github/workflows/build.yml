@@ -16,16 +16,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      # Findet pom.xml (egal in welchem Ordner) und baut die Ordnerstruktur
-      # src/main/java/... und src/main/resources/... automatisch auf, falls
-      # Dateien flach oder in falschen Ordnern hochgeladen wurden.
       - name: Projektstruktur pruefen und reparieren
         run: |
           python3 - <<'PY'
@@ -92,7 +89,25 @@ jobs:
           PY
 
       - name: Plugin bauen
-        run: mvn -B -ntp -f "$PROJECT_DIR/pom.xml" clean package
+        run: |
+          set +e
+          mvn -B -ntp -f "$PROJECT_DIR/pom.xml" clean package 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            grep -E '^\[ERROR\]' build.log \
+              | grep -v -E '^\[ERROR\] *$|For more information|Re-run Maven|To see the full|\[Help|-> \[Help' \
+              > errors.txt
+            {
+              echo '## Build-Fehler'
+              echo '```'
+              head -60 errors.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            head -10 errors.txt | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit "$code"
 
       - name: JAR pruefen
         run: |
@@ -105,7 +120,7 @@ jobs:
           echo "JAR ist in Ordnung ($(grep -c '\.class' jar.txt) Klassen)"
           cp "$JAR" Power.jar
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Power-jar
           path: Power.jar
