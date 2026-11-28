@@ -197,12 +197,16 @@ public final class Lang {
         return sb.toString().replace('&', '§');
     }
 
-    public static List<String> tr(CommandSender s, List<String> lines) {
-        String l = code(s);
-        if (SOURCE.equals(l)) return lines;
+    /** Uebersetzt mehrere Zeilen (z.B. Lore) direkt ueber den Sprachcode. */
+    public static List<String> tr(String lang, List<String> lines) {
+        if (SOURCE.equals(lang)) return lines;
         List<String> out = new ArrayList<>(lines.size());
-        for (String line : lines) out.add(tr(l, line));
+        for (String line : lines) out.add(tr(lang, line));
         return out;
+    }
+
+    public static List<String> tr(CommandSender s, List<String> lines) {
+        return tr(code(s), lines);
     }
 
     public static ItemStack tr(CommandSender s, ItemStack it) {
