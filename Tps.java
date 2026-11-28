@@ -12,9 +12,20 @@ public final class Tps {
     private Tps() { }
 
     private static double[] tps() {
+        // Paper: Server#getTPS(); Spigot: Server.Spigot#getTPS() - beides per Reflection,
+        // weil die Methode nicht in jeder API-Version vorhanden ist.
         try {
-            double[] t = Bukkit.spigot().getTPS();
-            if (t != null && t.length >= 3) return t;
+            Object server = Bukkit.getServer();
+            Object r;
+            try {
+                r = server.getClass().getMethod("getTPS").invoke(server);
+            } catch (NoSuchMethodException ignored) {
+                Object spigot = server.getClass().getMethod("spigot").invoke(server);
+                java.lang.reflect.Method m = spigot.getClass().getMethod("getTPS");
+                m.setAccessible(true);
+                r = m.invoke(spigot);
+            }
+            if (r instanceof double[] t && t.length >= 3) return t;
         } catch (Throwable ignored) { }
         return new double[]{20.0, 20.0, 20.0};
     }
